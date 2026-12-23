@@ -1,0 +1,292 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>中医体质自测</title>
+    <style>
+        * {
+            margin: 0;
+            padding: 0;
+            box-sizing: border-box;
+            font-family: "SimSun", serif;
+        }
+        body {
+            background-color: #f7f2e7;
+            color: #442211;
+        }
+        .container {
+            max-width: 420px;
+            margin: 0 auto;
+            padding: 16px;
+        }
+        .page {
+            display: none;
+        }
+        .page.active {
+            display: block;
+        }
+        .cover-img {
+            width: 100%;
+            border-radius: 12px;
+            box-shadow: 0 4px 12px #00000022;
+        }
+        .start-btn {
+            width: 100%;
+            margin-top: 20px;
+            padding: 14px;
+            background: #b82c2c;
+            color: #fff;
+            border: none;
+            border-radius: 999px;
+            font-size: 20px;
+        }
+        .question-item {
+            background: #fff;
+            padding: 16px;
+            margin: 12px 0;
+            border-radius: 12px;
+        }
+        .q-title {
+            font-size: 16px;
+            margin-bottom: 10px;
+        }
+        .option-group {
+            display: flex;
+            gap: 8px;
+        }
+        .option {
+            flex: 1;
+            padding: 8px 4px;
+            border: 1px solid #d4b88c;
+            border-radius: 8px;
+            text-align: center;
+        }
+        .option.selected {
+            background: #b82c2c;
+            color: #fff;
+            border-color: #b82c2c;
+        }
+        .submit-btn {
+            width: 100%;
+            padding: 14px;
+            background: #b82c2c;
+            color: white;
+            border: none;
+            border-radius: 999px;
+            font-size: 18px;
+            margin-top: 20px;
+        }
+        .result-card {
+            background: #fff;
+            padding: 20px;
+            border-radius: 14px;
+            margin: 16px 0;
+        }
+        .result-img {
+            width: 100%;
+            border-radius: 10px;
+            margin:10px 0;
+        }
+        .gift-box {
+            background: linear-gradient(135deg,#f8d89c,#d89448);
+            padding:20px;
+            border-radius:16px;
+            text-align:center;
+            margin-top:24px;
+        }
+        .gift-btn {
+            margin-top:12px;
+            padding:10px 24px;
+            background:#b82c2c;
+            color:#fff;
+            border:none;
+            border-radius:999px;
+            font-size:16px;
+        }
+        .gift-content {
+            display:none;
+            margin-top:14px;
+            background:#fff;
+            padding:12px;
+            border-radius:10px;
+        }
+        .disclaimer {
+            margin-top:24px;
+            font-size:13px;
+            color:#777;
+            line-height:1.6;
+        }
+    </style>
+</head>
+<body>
+    <div class="container">
+        <!-- 封面页 -->
+        <div id="page-cover" class="page active">
+            < img class="cover-img" src="替换成你的封面图链接" alt="中医体质自测">
+            <button class="start-btn" onclick="goTest()">开始测试</button>
+        </div>
+
+        <!-- 答题页 -->
+        <div id="page-question" class="page">
+            <div id="q-list"></div>
+            <button class="submit-btn" onclick="calcResult()">提交查看结果</button>
+        </div>
+
+        <!-- 结果页 -->
+        <div id="page-result" class="page">
+            <div class="result-card">
+                <h2 id="res-title"></h2>
+                < img id="res-img" class="result-img" src="" alt="舌象参考">
+                <p id="res-desc"></p >
+            </div>
+            <div class="gift-box">
+                <h3>🎁 你的神秘礼包已解锁</h3>
+                <button class="gift-btn" onclick="showGift()">开启礼包</button>
+                <div class="gift-content" id="gift-text">
+                    <p>暗号：体质测试</p >
+                    <p>编号：LWL12768</p >
+                </div>
+            </div>
+            <div class="disclaimer">
+                温馨提示：本测试仅为趣味体质参考，不能替代医师面诊，不做诊断依据，身体不适请及时就医。
+            </div>
+        </div>
+    </div>
+
+<script>
+// 36题，分组：气虚、阳虚、阴虚、痰湿、湿热、气郁、血瘀
+const questions = [
+    // 气虚 6
+    {t:"容易疲惫乏力，懒得说话，稍微活动就累",type:"qiXu"},
+    {t:"容易感冒，抵抗力差，病后恢复慢",type:"qiXu"},
+    {t:"容易心慌、气短，上楼喘气明显",type:"qiXu"},
+    {t:"容易出虚汗，不动也出汗",type:"qiXu"},
+    {t:"胃口偏弱，吃一点就觉得倦怠",type:"qiXu"},
+    {t:"声音低微，不爱主动说话",type:"qiXu"},
+    // 阳虚 6
+    {t:"常年怕冷，手脚冰凉，喜欢热水",type:"yangXu"},
+    {t:"腹部、腰部怕冷，受凉容易拉肚子",type:"yangXu"},
+    {t:"小便清长，夜尿次数偏多",type:"yangXu"},
+    {t:"精神偏沉，总想躺着，不爱动",type:"yangXu"},
+    {t:"吃凉的东西很快不舒服、腹胀腹泻",type:"yangXu"},
+    {t:"面色偏白，缺少光泽",type:"yangXu"},
+    // 阴虚 5
+    {t:"经常口干咽燥，总想喝水",type:"yinXu"},
+    {t:"夜里潮热、盗汗，睡醒一身汗",type:"yinXu"},
+    {t:"容易心烦、失眠，入睡难",type:"yinXu"},
+    {t:"皮肤偏干，嘴唇干燥起皮",type:"yinXu"},
+    {t:"容易上火，咽喉干痛",type:"yinXu"},
+    // 痰湿 5
+    {t:"身体沉重，容易浮肿虚胖",type:"tanShi"},
+    {t:"痰多，嗓子总有痰卡着",type:"tanShi"},
+    {t:"大便黏马桶，冲不干净",type:"tanShi"},
+    {t:"容易犯困，饭后特别想睡觉",type:"tanShi"},
+    {t:"腹部松软、容易堆积赘肉",type:"tanShi"},
+    // 湿热 4
+    {t:"口苦口臭，容易长痘",type:"reShi"},
+    {t:"体味偏重，怕热喜凉",type:"reShi"},
+    {t:"大便黏腻臭秽",type:"reShi"},
+    {t:"小便偏黄、灼热",type:"reShi"},
+    // 气郁 5
+    {t:"容易郁闷、烦躁，经常叹气",type:"qiYu"},
+    {t:"压力大，容易胸闷胁胀",type:"qiYu"},
+    {t:"情绪波动大，容易多想",type:"qiYu"},
+    {t:"睡眠浅，容易思虑失眠",type:"qiYu"},
+    {t:"咽喉总有异物感",type:"qiYu"},
+    // 血瘀 5
+    {t:"面色暗沉，嘴唇偏暗紫",type:"xueYu"},
+    {t:"身上容易有固定位置刺痛",type:"xueYu"},
+    {t:"皮肤容易有瘀斑",type:"xueYu"},
+    {t:"痛经或者经血有血块",type:"xueYu"},
+    {t:"舌下脉络粗紫",type:"xueYu"},
+];
+
+const resultInfo = {
+    qiXu:{title:"气虚体质",img:"替换气虚舌象图链接",desc:"容易累、气短乏力，抵抗力偏弱。想了解更全面的调养方案，可以领取礼包。"},
+    yangXu:{title:"阳虚体质",img:"替换阳虚舌象图链接",desc:"畏寒怕冷、手脚冰凉，脾胃容易虚寒。想了解更全面的调养方案，可以领取礼包。"},
+    yinXu:{title:"阴虚体质",img:"替换阴虚舌象图链接",desc:"燥热口干、失眠心烦，容易虚火上浮。想了解更全面的调养方案，可以领取礼包。"},
+    tanShi:{title:"痰湿体质",img:"替换痰湿舌象图链接",desc:"体型偏胖、身体沉重、痰多便黏。想了解更全面的调养方案，可以领取礼包。"},
+    reShi:{title:"湿热体质",img:"替换湿热舌象图链接",desc:"口苦长痘、体味重、大便黏腻臭秽。想了解更全面的调养方案，可以领取礼包。"},
+    qiYu:{title:"气郁体质",img:"替换气郁舌象图链接",desc:"爱郁闷、容易烦躁、胸闷爱叹气。想了解更全面的调养方案，可以领取礼包。"},
+    xueYu:{title:"血瘀体质",img:"替换血瘀舌象图链接",desc:"面色唇色偏暗，身体常有固定痛感。想了解更全面的调养方案，可以领取礼包。"}
+};
+
+// 本地存储判断是否已经测过
+const hasTested = localStorage.getItem("tizhiTestDone");
+if(hasTested){
+    showResultPage();
+}
+
+function goTest(){
+    if(localStorage.getItem("tizhiTestDone")){
+        showResultPage();
+        return;
+    }
+    switchPage("page-question");
+    renderQuestions();
+}
+
+function switchPage(id){
+    document.querySelectorAll(".page").forEach(p=>p.classList.remove("active"));
+    document.getElementById(id).classList.add("active");
+}
+
+function renderQuestions(){
+    const wrap = document.getElementById("q-list");
+    wrap.innerHTML = "";
+    questions.forEach((item,idx)=>{
+        const div = document.createElement("div");
+        div.className = "question-item";
+        div.innerHTML = `
+            <div class="q-title">${idx+1}. ${item.t}</div>
+            <div class="option-group">
+                <div class="option" data-val="2" onclick="selectOpt(this,${idx})">是</div>
+                <div class="option" data-val="1" onclick="selectOpt(this,${idx})">偶尔</div>
+                <div class="option" data-val="0" onclick="selectOpt(this,${idx})">否</div>
+            </div>
+        `;
+        wrap.appendChild(div);
+    })
+}
+
+function selectOpt(el,idx){
+    const parent = el.parentElement;
+    parent.querySelectorAll(".option").forEach(o=>o.classList.remove("selected"));
+    el.classList.add("selected");
+}
+
+function calcResult(){
+    let score = {qiXu:0,yangXu:0,yinXu:0,tanShi:0,reShi:0,qiYu:0,xueYu:0};
+    const allQ = document.querySelectorAll(".question-item");
+    for(let i=0;i<questions.length;i++){
+        const sel = allQ[i].querySelector(".option.selected");
+        if(!sel){
+            alert("请完成全部题目");
+            return;
+        }
+        const v = Number(sel.dataset.val);
+        score[questions[i].type] += v;
+    }
+    // 找出最高分
+    let maxType = Object.keys(score).reduce((a,b)=>score[a]>score[b]?a:b);
+    localStorage.setItem("tizhiTestDone",maxType);
+    showResultPage();
+}
+
+function showResultPage(){
+    const type = localStorage.getItem("tizhiTestDone");
+    const info = resultInfo[type];
+    document.getElementById("res-title").innerText = info.title;
+    document.getElementById("res-img").src = info.img;
+    document.getElementById("res-desc").innerText = info.desc;
+    switchPage("page-result");
+}
+
+function showGift(){
+    const box = document.getElementById("gift-text");
+    box.style.display = box.style.display === "block" ? "none" : "block";
+}
+</script>
+</body>
+</html>
